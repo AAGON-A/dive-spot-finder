@@ -1,0 +1,16 @@
+{
+  "name": "dive-spot-finder",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Find dive sites with live water conditions and likely marine life sightings.",
+  "workspaces": [
+    "client",
+    "server"
+  ],
+  "scripts": {
+    "dev:server": "npm run dev --workspace server",
+    "dev:client": "npm run dev --workspace client",
+    "install:all": "npm install"
+  },
+  "license": "MIT"
+}
