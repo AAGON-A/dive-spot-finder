@@ -62,8 +62,8 @@ function DetailPanel({ site }) {
             <Gauge label="Water temp" value={conditions.waterTemperatureC} unit="°C" />
             <Gauge
               label="Visibility"
-              value={conditions.visibilityM}
-              unit="m"
+              value={conditions.visibilityM ?? 'Not forecast'}
+              unit={conditions.visibilityM != null ? 'm' : null}
               warn={conditions.visibilityM != null && conditions.visibilityM < 5}
             />
             <Gauge
@@ -74,6 +74,11 @@ function DetailPanel({ site }) {
             />
             <Gauge label="Wave height" value={conditions.waveHeightM} unit="m" />
           </div>
+          {conditions.time && (
+            <p className="status-text">
+              Forecast for {new Date(conditions.time).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}
+            </p>
+          )}
         </>
       )}
 
