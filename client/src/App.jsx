@@ -3,6 +3,7 @@ import { listSites, createSite, updateSite, deleteSite } from './api';
 import SiteList from './components/SiteList';
 import SiteDetail from './components/SiteDetail';
 import SiteForm from './components/SiteForm';
+import SiteMap from './components/SiteMap';
 
 export default function App() {
   const [query, setQuery] = useState('');
@@ -81,6 +82,15 @@ export default function App() {
         </div>
         <button className="btn btn--primary" onClick={() => setMode('new')}>+ Add site</button>
       </header>
+
+      <SiteMap
+        sites={sites}
+        selectedId={selectedId}
+        onSelect={(id) => {
+          setSelectedId(id);
+          setMode('view');
+        }}
+      />
 
       <div className="layout">
         <div>
