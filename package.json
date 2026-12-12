@@ -1,6 +1,7 @@
 {
   "name": "dive-spot-finder",
   "private": true,
+  "type": "module",
   "version": "0.1.0",
   "description": "Find dive sites with live water conditions and likely marine life sightings.",
   "workspaces": [

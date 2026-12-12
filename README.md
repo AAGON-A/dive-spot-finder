@@ -34,6 +34,24 @@ On first start the server creates `server/data/divefinder.db` and fills it
 with the Coiba starter sites. The file is git-ignored, so your edits stay on
 your machine. Delete it to start over from the starter sites.
 
+## Deploying (Vercel + Turso)
+
+The page is a static Vite build and the API runs as one Vercel serverless
+function (`api/index.js` wraps the same Express app). Vercel can't keep a
+database file between requests, so the deployed app uses a hosted
+[Turso](https://turso.tech) SQLite database instead of the local file.
+
+Set these environment variables in the Vercel project:
+
+| Variable             | What it is                                    |
+|----------------------|-----------------------------------------------|
+| `TURSO_DATABASE_URL` | `libsql://...` URL of the Turso database      |
+| `TURSO_AUTH_TOKEN`   | Turso database token                          |
+| `ADMIN_PASSWORD`     | Password for adding, editing and deleting sites |
+
+The database is created and filled with the Coiba sites on the first request.
+Anyone can view the sites; changing them asks for the password.
+
 ## How the rating works
 
 Each site has limits for waves, current and wind. You can set them per site;

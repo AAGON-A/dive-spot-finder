@@ -33,7 +33,7 @@ function fromRow(row) {
   if (!row) return null;
   const site = { id: row.id };
   for (const [key, column] of Object.entries(FIELDS)) site[key] = row[column];
-  site.coordsApprox = Boolean(row.coords_approx);
+  site.coordsApprox = Boolean(Number(row.coords_approx));
   site.createdAt = row.created_at;
   site.updatedAt = row.updated_at;
   return site;
@@ -77,53 +77,72 @@ function clean(input, { partial = false } = {}) {
   return out;
 }
 
-export function listSites({ query } = {}) {
-  const rows = query
-    ? getDb()
-        .prepare(`SELECT * FROM sites
-                  WHERE name LIKE ? OR area LIKE ? OR region LIKE ? OR marine_life LIKE ?
-                  ORDER BY region, area, name`)
-        .all(...Array(4).fill(`%${query}%`))
-    : getDb().prepare('SELECT * FROM sites ORDER BY region, area, name').all();
+async function query(sql, args = []) {
+  const db = await getDb();
+  return db.execute({ sql, args });
+}
+
+export async function listSites({ query: text } = {}) {
+  const { rows } = text
+    ? await query(
+        `SELECT * FROM sites
+         WHERE name LIKE ? OR area LIKE ? OR region LIKE ? OR marine_life LIKE ?
+         ORDER BY region, area, name`,
+        Array(4).fill(`%${text}%`)
+      )
+    : await query('SELECT * FROM sites ORDER BY region, area, name');
   return rows.map(fromRow);
 }
 
-export function getSite(id) {
-  return fromRow(getDb().prepare('SELECT * FROM sites WHERE id = ?').get(id));
+export async function getSite(id) {
+  const { rows } = await query('SELECT * FROM sites WHERE id = ?', [id]);
+  return fromRow(rows[0]);
 }
 
-export function createSite(input) {
+export async function createSite(input) {
   const data = clean(input);
   let id = slugify(data.name) || 'site';
   const base = id;
-  for (let i = 2; getSite(id); i++) id = `${base}-${i}`;
+  for (let i = 2; await getSite(id); i++) id = `${base}-${i}`;
 
   const keys = Object.keys(data);
   const columns = ['id', ...keys.map((k) => FIELDS[k])];
-  getDb()
-    .prepare(`INSERT INTO sites (${columns.join(', ')}) VALUES (${columns.map(() => '?').join(', ')})`)
-    .run(id, ...keys.map((k) => data[k]));
+  await query(
+    `INSERT INTO sites (${columns.join(', ')}) VALUES (${columns.map(() => '?').join(', ')})`,
+    [id, ...keys.map((k) => data[k])]
+  );
   return getSite(id);
 }
 
-export function updateSite(id, input) {
-  if (!getSite(id)) return null;
+export async function updateSite(id, input) {
+  if (!(await getSite(id))) return null;
   const data = clean(input, { partial: true });
   const keys = Object.keys(data);
   if (keys.length) {
     const sets = keys.map((k) => `${FIELDS[k]} = ?`).join(', ');
-    getDb()
-      .prepare(`UPDATE sites SET ${sets}, updated_at = datetime('now') WHERE id = ?`)
-      .run(...keys.map((k) => data[k]), id);
+    await query(`UPDATE sites SET ${sets}, updated_at = datetime('now') WHERE id = ?`, [
+      ...keys.map((k) => data[k]),
+      id,
+    ]);
     // New coordinates mean the saved forecast is for the wrong place.
-    if ('lat' in data || 'lng' in data) {
-      getDb().prepare('DELETE FROM forecast_hours WHERE site_id = ?').run(id);
-      getDb().prepare('DELETE FROM forecast_fetches WHERE site_id = ?').run(id);
-    }
+    if ('lat' in data || 'lng' in data) await clearForecast(id);
   }
   return getSite(id);
 }
 
-export function deleteSite(id) {
-  return getDb().prepare('DELETE FROM sites WHERE id = ?').run(id).changes > 0;
+async function clearForecast(id) {
+  const db = await getDb();
+  await db.batch(
+    [
+      { sql: 'DELETE FROM forecast_hours WHERE site_id = ?', args: [id] },
+      { sql: 'DELETE FROM forecast_fetches WHERE site_id = ?', args: [id] },
+    ],
+    'write'
+  );
+}
+
+export async function deleteSite(id) {
+  await clearForecast(id);
+  const { rowsAffected } = await query('DELETE FROM sites WHERE id = ?', [id]);
+  return rowsAffected > 0;
 }

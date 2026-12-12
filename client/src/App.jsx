@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { listSites, createSite, updateSite, deleteSite } from './api';
+import { listSites, createSite, updateSite, deleteSite, ensureAdmin } from './api';
 import SiteList from './components/SiteList';
 import SiteDetail from './components/SiteDetail';
 import SiteForm from './components/SiteForm';
@@ -31,6 +31,10 @@ export default function App() {
 
   const selected = sites.find((s) => s.id === selectedId) || null;
 
+  async function startEditing(nextMode) {
+    if (await ensureAdmin()) setMode(nextMode);
+  }
+
   async function handleSave(form) {
     const saved = mode === 'new' ? await createSite(form) : await updateSite(selected.id, form);
     await reload();
@@ -60,7 +64,7 @@ export default function App() {
       />
     );
   } else if (selected) {
-    panel = <SiteDetail site={selected} onEdit={() => setMode('edit')} />;
+    panel = <SiteDetail site={selected} onEdit={() => startEditing('edit')} />;
   } else {
     panel = (
       <div className="detail-panel">
@@ -80,7 +84,7 @@ export default function App() {
           </h1>
           <p className="app__tagline">Dive sites, conditions and a daily go / no-go call.</p>
         </div>
-        <button className="btn btn--primary" onClick={() => setMode('new')}>+ Add site</button>
+        <button className="btn btn--primary" onClick={() => startEditing('new')}>+ Add site</button>
       </header>
 
       <SiteMap

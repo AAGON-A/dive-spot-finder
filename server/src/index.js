@@ -1,18 +1,9 @@
-import express from 'express';
-import cors from 'cors';
 import { config } from './config.js';
 import { getDb } from './db/database.js';
-import { sitesRouter } from './routes/sites.js';
+import { app } from './app.js';
 
-getDb(); // create the database (and seed starter sites) on startup
-
-const app = express();
-
-app.use(cors());
-app.use(express.json());
-
-app.get('/api/health', (req, res) => res.json({ status: 'ok' }));
-app.use('/api/sites', sitesRouter);
+// Local development server. On Vercel, api/index.js serves the same app.
+await getDb(); // create the database (and seed starter sites) before taking requests
 
 app.listen(config.port, () => {
   console.log(`Dive Spot Finder API running on http://localhost:${config.port}`);

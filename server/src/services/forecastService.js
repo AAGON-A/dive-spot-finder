@@ -59,46 +59,49 @@ export async function fetchOpenMeteo(lat, lng) {
   return { hours, timezone: marine.timezone || weather.timezone || null };
 }
 
-function saveForecast(siteId, { hours, timezone }) {
-  const db = getDb();
-  const insert = db.prepare(`
-    INSERT INTO forecast_hours (site_id, time, wave_m, swell_m, swell_period_s, current_kn,
-      current_dir, water_temp_c, wind_kn, gust_kn)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`);
-  db.exec('BEGIN');
-  try {
-    db.prepare('DELETE FROM forecast_hours WHERE site_id = ?').run(siteId);
-    for (const h of hours) {
-      insert.run(siteId, h.time, h.waveM, h.swellM, h.swellPeriodS, h.currentKn,
-        h.currentDir, h.waterTempC, h.windKn, h.gustKn);
-    }
-    db.prepare(`INSERT INTO forecast_fetches (site_id, fetched_at, timezone) VALUES (?, ?, ?)
-                ON CONFLICT(site_id) DO UPDATE SET fetched_at = excluded.fetched_at, timezone = excluded.timezone`)
-      .run(siteId, new Date().toISOString(), timezone);
-    db.exec('COMMIT');
-  } catch (err) {
-    db.exec('ROLLBACK');
-    throw err;
-  }
+async function saveForecast(siteId, { hours, timezone }) {
+  const db = await getDb();
+  await db.batch(
+    [
+      { sql: 'DELETE FROM forecast_hours WHERE site_id = ?', args: [siteId] },
+      ...hours.map((h) => ({
+        sql: `INSERT INTO forecast_hours (site_id, time, wave_m, swell_m, swell_period_s, current_kn,
+                current_dir, water_temp_c, wind_kn, gust_kn)
+              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        args: [siteId, h.time, h.waveM, h.swellM, h.swellPeriodS, h.currentKn,
+          h.currentDir, h.waterTempC, h.windKn, h.gustKn],
+      })),
+      {
+        sql: `INSERT INTO forecast_fetches (site_id, fetched_at, timezone) VALUES (?, ?, ?)
+              ON CONFLICT(site_id) DO UPDATE SET fetched_at = excluded.fetched_at, timezone = excluded.timezone`,
+        args: [siteId, new Date().toISOString(), timezone],
+      },
+    ],
+    'write'
+  );
 }
 
-function loadForecast(siteId) {
-  const db = getDb();
-  const fetchRow = db.prepare('SELECT fetched_at, timezone FROM forecast_fetches WHERE site_id = ?').get(siteId);
-  const hours = db
-    .prepare('SELECT * FROM forecast_hours WHERE site_id = ? ORDER BY time')
-    .all(siteId)
-    .map((r) => ({
-      time: r.time,
-      waveM: r.wave_m,
-      swellM: r.swell_m,
-      swellPeriodS: r.swell_period_s,
-      currentKn: r.current_kn,
-      currentDir: r.current_dir,
-      waterTempC: r.water_temp_c,
-      windKn: r.wind_kn,
-      gustKn: r.gust_kn,
-    }));
+async function loadForecast(siteId) {
+  const db = await getDb();
+  const [fetchRes, hoursRes] = await db.batch(
+    [
+      { sql: 'SELECT fetched_at, timezone FROM forecast_fetches WHERE site_id = ?', args: [siteId] },
+      { sql: 'SELECT * FROM forecast_hours WHERE site_id = ? ORDER BY time', args: [siteId] },
+    ],
+    'read'
+  );
+  const fetchRow = fetchRes.rows[0];
+  const hours = hoursRes.rows.map((r) => ({
+    time: r.time,
+    waveM: r.wave_m,
+    swellM: r.swell_m,
+    swellPeriodS: r.swell_period_s,
+    currentKn: r.current_kn,
+    currentDir: r.current_dir,
+    waterTempC: r.water_temp_c,
+    windKn: r.wind_kn,
+    gustKn: r.gust_kn,
+  }));
   return { fetchedAt: fetchRow?.fetched_at ?? null, timezone: fetchRow?.timezone ?? null, hours };
 }
 
@@ -121,13 +124,13 @@ function localToday(timezone) {
  * fetches a new one. If the fetch fails, falls back to the saved copy.
  */
 export async function getSiteForecast(site, { refresh = false } = {}) {
-  let saved = loadForecast(site.id);
+  let saved = await loadForecast(site.id);
   let error = null;
 
   if (refresh || !isFresh(saved.fetchedAt)) {
     try {
-      saveForecast(site.id, await fetchOpenMeteo(site.lat, site.lng));
-      saved = loadForecast(site.id);
+      await saveForecast(site.id, await fetchOpenMeteo(site.lat, site.lng));
+      saved = await loadForecast(site.id);
     } catch (err) {
       error = err.message;
       if (!saved.hours.length) throw err;
