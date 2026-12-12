@@ -13,6 +13,7 @@ in Coiba National Park, Panama.
   - Forecasts: [Open-Meteo](https://open-meteo.com/) Marine API (waves, swell,
     ocean current, water temperature) and Forecast API (wind and gusts)
   - Marine life: [OBIS](https://api.obis.org/) species occurrence records
+  - Map: [Leaflet](https://leafletjs.com/) with Esri satellite imagery and OpenStreetMap
 
 ## Getting started
 
@@ -86,11 +87,11 @@ server/src/
 client/src/
   App.jsx                   layout and site selection
   api.js                    calls to the server
-  components/               SiteList, SiteDetail, ForecastTable, SiteForm, RatingBadge
+  components/               SiteMap, SiteList, SiteDetail, ForecastTable, SiteForm, RatingBadge
 ```
 
 ## Ideas for next
 
 - Dive log: record your own dives, including the visibility you actually saw
 - Tide times per site
-- Map view of the sites
+
