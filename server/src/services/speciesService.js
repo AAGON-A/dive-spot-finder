@@ -6,7 +6,7 @@ import fetch from 'node-fetch';
  * Docs: https://api.obis.org/
  */
 export async function getNearbySpecies({ lat, lng, radiusDeg = 0.5 }) {
-  if (!lat || !lng) {
+  if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
     throw new Error('lat and lng are required');
   }
 

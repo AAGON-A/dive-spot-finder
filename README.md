@@ -1,27 +1,25 @@
 # DiveFinder
 
-Find dive sites, check live water conditions (temperature, current, visibility),
-and see what marine life you might encounter — all in one place.
+A database of dive sites with the key info for each one and a 7-day diving
+forecast, rated **Go / Marginal / No-go** per day. It starts with 12 sites
+in Coiba National Park, Panama.
 
 ## Stack
 
 - **Frontend:** React + Vite (`/client`)
-- **Backend:** Node.js + Express (`/server`)
-- **Data sources:**
-  - Dive sites: mock dataset for now (see `server/src/services/diveSiteService.js`), swap in [thediveapi.com](https://thediveapi.com/) or similar once you have a key
-  - Water conditions: [Stormglass.io](https://stormglass.io/) (temperature, current, visibility, wave height)
-  - Marine life: [OBIS](https://api.obis.org/) species occurrence records (free, no key required)
+- **Backend:** Node.js 22.13+ and Express (`/server`), with a SQLite database
+  through Node's built-in `node:sqlite` (nothing extra to install or run)
+- **Data sources (all free, no API keys):**
+  - Forecasts: [Open-Meteo](https://open-meteo.com/) Marine API (waves, swell,
+    ocean current, water temperature) and Forecast API (wind and gusts)
+  - Marine life: [OBIS](https://api.obis.org/) species occurrence records
 
 ## Getting started
 
 ```bash
-git clone <your-repo-url>
+git clone https://github.com/AAGON-A/dive-spot-finder.git
 cd dive-spot-finder
-npm install --workspaces
-
-# copy env template and add your API keys (optional at first — the app
-# runs on mock data if keys are missing)
-cp server/.env.example server/.env
+npm install
 ```
 
 Run both apps in separate terminals:
@@ -31,42 +29,68 @@ npm run dev:server   # http://localhost:4000
 npm run dev:client   # http://localhost:5173
 ```
 
-The Vite dev server proxies `/api/*` requests to the Express server, so the
-frontend can just call `/api/sites`, `/api/conditions`, `/api/species`.
+On first start the server creates `server/data/divefinder.db` and fills it
+with the Coiba starter sites. The file is git-ignored, so your edits stay on
+your machine. Delete it to start over from the starter sites.
 
-## API keys
+## How the rating works
 
-| Service    | Env var                 | Needed for                          | Free tier                |
-|------------|--------------------------|--------------------------------------|---------------------------|
-| Stormglass | `STORMGLASS_API_KEY`     | water temp, current, visibility, waves | 10 requests/day free     |
-| DiveSite API | `DIVE_SITE_API_KEY`    | real dive site database (currently mocked) | check thediveapi.com |
-| OBIS       | none                      | marine species occurrence data       | free, no key needed       |
+Each site has limits for waves, current and wind. You can set them per site;
+blank limits fall back to defaults for the site's level:
 
-Without keys, `/api/conditions` and `/api/sites` return clearly-labeled mock
-data so you can build the rest of the app before signing up anywhere.
+| Level        | Waves | Current | Wind  |
+|--------------|-------|---------|-------|
+| beginner     | 1.0 m | 0.8 kn  | 15 kn |
+| intermediate | 1.5 m | 1.2 kn  | 18 kn |
+| advanced     | 2.0 m | 2.0 kn  | 22 kn |
+
+For each day the app takes the worst forecast values between 07:00 and 16:00
+local time. Any value over a limit makes the day **No-go**; any value over
+75% of a limit makes it **Marginal**; otherwise it's **Go**.
+
+Caveats:
+- Ocean current comes from a coarse global model, so treat it as a rough guide.
+- No forecast service predicts underwater visibility, so the app doesn't show one.
+- The starter sites' coordinates are approximate (marked as such in the app).
+  Edit them once you have GPS marks.
+
+Forecasts are saved in the database and reused for 3 hours
+(`FORECAST_MAX_AGE_HOURS`). If Open-Meteo can't be reached, the last saved
+forecast is shown.
+
+## API
+
+| Method | Path                       | What it does                               |
+|--------|----------------------------|--------------------------------------------|
+| GET    | `/api/sites?query=`        | List sites, each with today's rating       |
+| POST   | `/api/sites`               | Add a site (`name`, `lat`, `lng` required) |
+| GET    | `/api/sites/:id`           | One site                                   |
+| PUT    | `/api/sites/:id`           | Update any fields of a site                |
+| DELETE | `/api/sites/:id`           | Delete a site and its saved forecast       |
+| GET    | `/api/sites/:id/forecast`  | 7-day rated forecast (`?refresh=1` to force a fetch) |
+| GET    | `/api/sites/:id/species`   | Marine life recorded nearby (OBIS)         |
 
 ## Project structure
 
 ```
-dive-spot-finder/
-├── client/                 # React + Vite frontend
-│   └── src/
-│       ├── App.jsx
-│       ├── api.js          # fetch helpers for the backend
-│       └── index.css
-├── server/                 # Express backend
-│   └── src/
-│       ├── index.js
-│       ├── config.js
-│       ├── routes/         # /api/sites, /api/conditions, /api/species
-│       └── services/       # external API integration logic
-└── README.md
+server/src/
+  index.js                  Express app
+  config.js                 settings (port, database path, forecast cache age)
+  db/database.js            SQLite schema and first-run seeding
+  data/coibaSites.js        Coiba starter sites
+  routes/sites.js           /api/sites endpoints
+  services/sitesService.js  site storage and validation
+  services/forecastService.js  Open-Meteo fetch and cache
+  services/rating.js        Go / Marginal / No-go logic
+  services/speciesService.js   OBIS lookup
+client/src/
+  App.jsx                   layout and site selection
+  api.js                    calls to the server
+  components/               SiteList, SiteDetail, ForecastTable, SiteForm, RatingBadge
 ```
 
-## Roadmap ideas
+## Ideas for next
 
-- [ ] Replace mock dive site data with a real provider (thediveapi.com or a self-hosted dataset)
-- [ ] Add a map view (e.g. Leaflet or Mapbox) for browsing sites geographically
-- [ ] Let users submit their own visibility/current reports (weather APIs don't measure true underwater visibility)
-- [ ] Cache Stormglass responses (free tier is only 10 req/day)
-- [ ] Filter marine species results by season
+- Dive log: record your own dives, including the visibility you actually saw
+- Tide times per site
+- Map view of the sites
