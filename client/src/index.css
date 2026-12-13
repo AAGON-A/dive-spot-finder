@@ -443,3 +443,12 @@ body {
   color: var(--color-amber);
   font-size: 0.85rem;
 }
+
+.subhead {
+  margin: 1.25rem 0 0.5rem;
+  font-size: 0.72rem;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--color-mist);
+}

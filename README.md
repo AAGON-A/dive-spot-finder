@@ -11,7 +11,8 @@ in Coiba National Park, Panama.
   through Node's built-in `node:sqlite` (nothing extra to install or run)
 - **Data sources (all free, no API keys):**
   - Forecasts: [Open-Meteo](https://open-meteo.com/) Marine API (waves, swell,
-    ocean current, water temperature) and Forecast API (wind and gusts)
+    ocean current, water temperature, sea level for tides) and Forecast API
+    (wind, gusts, air temperature, rain, clouds, thunderstorms, sunrise and sunset)
   - Marine life: [OBIS](https://api.obis.org/) species occurrence records
   - Map: [Leaflet](https://leafletjs.com/) with Esri satellite imagery and OpenStreetMap
 
@@ -73,8 +74,26 @@ local time and compares them with the limits:
 | Challenging dive | any value over its limit, up to 130%        |
 | Skip             | any value more than 30% over its limit      |
 
+Thunderstorms forecast during those hours make a day at least a Moderate dive.
+
+Each day also shows:
+
+- **Best time:** the longest run of dive hours with the day's best conditions
+  and no thunderstorms. A run that includes high or low tide wins, since slack
+  water is usually close to the tide turn.
+- **Tides:** high and low tide times, found from Open-Meteo's hourly sea level
+  height (accurate to within about half an hour).
+- **Rain:** rain during dive hours, the highest chance of rain, cloud cover and
+  thunderstorm risk. If more than 25 mm fell in the 3 days before
+  (`RECENT_RAIN_MM` in `rating.js`, a rule of thumb), the day gets a note that
+  visibility near the coast may be reduced.
+- **Sun and moon:** sunrise, sunset and the moon phase. Around new and full
+  moon the tides are bigger (spring tides), so currents tend to be stronger.
+
 Caveats:
 - Ocean current comes from a coarse global model, so treat it as a rough guide.
+- Tide times come from a global ocean model. Slack water can lag high and low
+  tide at some sites.
 - No forecast service predicts underwater visibility, so the app doesn't show one.
 - The starter sites' coordinates are approximate (marked as such in the app).
   Edit them once you have GPS marks.
@@ -106,7 +125,9 @@ server/src/
   routes/sites.js           /api/sites endpoints
   services/sitesService.js  site storage and validation
   services/forecastService.js  Open-Meteo fetch and cache
-  services/rating.js        daily rating logic
+  services/rating.js        daily rating, best dive window, rain notes
+  services/tides.js         high and low tides from hourly sea level
+  services/moon.js          moon phase
   services/speciesService.js   OBIS lookup
 client/src/
   App.jsx                   layout and site selection
@@ -117,5 +138,7 @@ client/src/
 ## Ideas for next
 
 - Dive log: record your own dives, including the visibility you actually saw
-- Tide times per site
+- Seasonal calendar per site (whales, whale sharks)
+- Emergency info: nearest recompression chamber, ranger station
+- Rating for the boat ride out, separate from the site
 
