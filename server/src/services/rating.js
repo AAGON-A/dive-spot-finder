@@ -1,8 +1,9 @@
-// Go / Marginal / No-go rating for a dive site on a given day.
+// Daily dive rating for a site: Easy / Moderate / Challenging dive, or Skip.
 //
 // Each site has limits for waves, current and wind. A site can set its own;
 // otherwise defaults come from its level. A value above the limit makes the
-// day No-go; a value above MARGINAL_SHARE of the limit makes it Marginal.
+// day Challenging, and one far above it (SKIP_SHARE) means Skip. A value above
+// MODERATE_SHARE of the limit makes it Moderate; otherwise it's Easy.
 // Only daytime dive hours count, and we use the worst value in that window.
 
 export const DEFAULT_LIMITS = {
@@ -11,10 +12,12 @@ export const DEFAULT_LIMITS = {
   advanced: { waveM: 2.0, currentKn: 2.0, windKn: 22 },
 };
 
-export const MARGINAL_SHARE = 0.75;
+export const MODERATE_SHARE = 0.75; // above 75% of a limit: Moderate
+export const SKIP_SHARE = 1.3; // above 130% of a limit: Skip
 export const DIVE_HOURS = { from: 7, to: 16 }; // local time, inclusive
 
-const RANK = { go: 0, marginal: 1, 'no-go': 2 };
+export const RATINGS = ['easy', 'moderate', 'challenging', 'skip'];
+const RANK = Object.fromEntries(RATINGS.map((r, i) => [r, i]));
 
 export function limitsFor(site) {
   const base = DEFAULT_LIMITS[site.level] || DEFAULT_LIMITS.intermediate;
@@ -26,11 +29,12 @@ export function limitsFor(site) {
 }
 
 function check(label, value, limit, unit) {
-  if (value == null || limit == null) return { status: 'go', reason: null };
+  if (value == null || limit == null) return { status: 'easy', reason: null };
   const shown = `${label} ${round(value)} ${unit} (limit ${limit} ${unit})`;
-  if (value > limit) return { status: 'no-go', reason: shown };
-  if (value > limit * MARGINAL_SHARE) return { status: 'marginal', reason: shown };
-  return { status: 'go', reason: null };
+  if (value > limit * SKIP_SHARE) return { status: 'skip', reason: shown };
+  if (value > limit) return { status: 'challenging', reason: shown };
+  if (value > limit * MODERATE_SHARE) return { status: 'moderate', reason: shown };
+  return { status: 'easy', reason: null };
 }
 
 function maxOf(hours, key) {
@@ -74,7 +78,7 @@ export function rateDay(site, date, hours) {
     check('Wind', worst.windKn, limits.windKn, 'kn'),
   ];
 
-  let rating = 'go';
+  let rating = 'easy';
   for (const c of checks) if (RANK[c.status] > RANK[rating]) rating = c.status;
   if (window.every((h) => h.waveM == null && h.currentKn == null && h.windKn == null)) {
     rating = 'unknown';

@@ -86,7 +86,7 @@ export default function SiteForm({ site, onSave, onCancel, onDelete }) {
         <Field label="Notes" wide>{text('notes')}</Field>
       </div>
 
-      <p className="section-label">Limits for a Go day (blank = default for the level)</p>
+      <p className="section-label">Limits: above one is a Challenging dive, 30% above is Skip (blank = default for the level)</p>
       <div className="field-grid">
         <Field label="Max waves (m)">{input('maxWaveM', { type: 'number', step: 'any' })}</Field>
         <Field label="Max current (kn)">{input('maxCurrentKn', { type: 'number', step: 'any' })}</Field>

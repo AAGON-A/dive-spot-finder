@@ -2,13 +2,7 @@ import { useEffect } from 'react';
 import { MapContainer, TileLayer, LayersControl, CircleMarker, Tooltip, useMap } from 'react-leaflet';
 import 'leaflet/dist/leaflet.css';
 
-const COLORS = {
-  go: '#2dd4c8',
-  marginal: '#f2c14e',
-  'no-go': '#ff7a5c',
-  unknown: '#9fb9c9',
-};
-const LABELS = { go: 'Go', marginal: 'Marginal', 'no-go': 'No-go', unknown: 'No data' };
+import { RATINGS, ratingInfo } from '../ratings';
 
 // Default view: Coiba National Park.
 const DEFAULT_CENTER = [7.6, -81.75];
@@ -57,7 +51,7 @@ export default function SiteMap({ sites, selectedId, onSelect }) {
         </LayersControl>
 
         {sites.map((site) => {
-          const rating = site.today?.rating || 'unknown';
+          const rating = ratingInfo(site.today?.rating);
           const isSelected = site.id === selectedId;
           return (
             <CircleMarker
@@ -67,13 +61,13 @@ export default function SiteMap({ sites, selectedId, onSelect }) {
               pathOptions={{
                 color: isSelected ? '#ffffff' : '#061620',
                 weight: isSelected ? 3 : 1.5,
-                fillColor: COLORS[rating] || COLORS.unknown,
+                fillColor: rating.color,
                 fillOpacity: 0.95,
               }}
               eventHandlers={{ click: () => onSelect(site.id) }}
             >
               <Tooltip direction="top" offset={[0, -8]}>
-                <strong>{site.name}</strong> · {LABELS[rating] || rating}
+                <strong>{site.name}</strong> · {rating.label}
                 {site.coordsApprox ? ' · approx. position' : ''}
               </Tooltip>
             </CircleMarker>
@@ -84,8 +78,8 @@ export default function SiteMap({ sites, selectedId, onSelect }) {
       </MapContainer>
 
       <div className="site-map__legend">
-        {['go', 'marginal', 'no-go'].map((r) => (
-          <span key={r}><i style={{ background: COLORS[r] }} /> {LABELS[r]}</span>
+        {RATINGS.map((r) => (
+          <span key={r.key}><i style={{ background: r.color }} /> {r.label}</span>
         ))}
         <span className="site-map__legend-note">Today's rating</span>
       </div>

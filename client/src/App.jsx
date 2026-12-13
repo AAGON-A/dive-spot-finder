@@ -69,7 +69,7 @@ export default function App() {
     panel = (
       <div className="detail-panel">
         <div className="detail-panel__empty">
-          Pick a dive site to see its info and 7-day Go / Marginal / No-go outlook.
+          Pick a dive site to see its info and 7-day outlook.
         </div>
       </div>
     );
@@ -82,7 +82,7 @@ export default function App() {
           <h1 className="app__title">
             Dive<span>Finder</span>
           </h1>
-          <p className="app__tagline">Dive sites, conditions and a daily go / no-go call.</p>
+          <p className="app__tagline">Dive sites, conditions and how tough each day's dive will be.</p>
         </div>
         <button className="btn btn--primary" onClick={() => startEditing('new')}>+ Add site</button>
       </header>

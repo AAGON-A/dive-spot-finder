@@ -1,7 +1,7 @@
 # DiveFinder
 
 A database of dive sites with the key info for each one and a 7-day diving
-forecast, rated **Go / Marginal / No-go** per day. It starts with 12 sites
+forecast, rated per day as an **Easy**, **Moderate** or **Challenging dive**, or **Skip**. It starts with 12 sites
 in Coiba National Park, Panama.
 
 ## Stack
@@ -64,8 +64,14 @@ blank limits fall back to defaults for the site's level:
 | advanced     | 2.0 m | 2.0 kn  | 22 kn |
 
 For each day the app takes the worst forecast values between 07:00 and 16:00
-local time. Any value over a limit makes the day **No-go**; any value over
-75% of a limit makes it **Marginal**; otherwise it's **Go**.
+local time and compares them with the limits:
+
+| Rating           | When                                        |
+|------------------|---------------------------------------------|
+| Easy dive        | every value under 75% of its limit          |
+| Moderate dive    | any value between 75% and 100% of its limit |
+| Challenging dive | any value over its limit, up to 130%        |
+| Skip             | any value more than 30% over its limit      |
 
 Caveats:
 - Ocean current comes from a coarse global model, so treat it as a rough guide.
@@ -100,7 +106,7 @@ server/src/
   routes/sites.js           /api/sites endpoints
   services/sitesService.js  site storage and validation
   services/forecastService.js  Open-Meteo fetch and cache
-  services/rating.js        Go / Marginal / No-go logic
+  services/rating.js        daily rating logic
   services/speciesService.js   OBIS lookup
 client/src/
   App.jsx                   layout and site selection

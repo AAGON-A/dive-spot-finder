@@ -1,10 +1,10 @@
-const LABELS = { go: 'Go', marginal: 'Marginal', 'no-go': 'No-go', unknown: 'No data' };
+import { ratingInfo } from '../ratings';
 
 export default function RatingBadge({ rating, small = false }) {
-  const key = rating || 'unknown';
+  const info = ratingInfo(rating);
   return (
-    <span className={`rating rating--${key} ${small ? 'rating--small' : ''}`}>
-      {LABELS[key] || key}
+    <span className={`rating rating--${info.key} ${small ? 'rating--small' : ''}`}>
+      {info.label}
     </span>
   );
 }

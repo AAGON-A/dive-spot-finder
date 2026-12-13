@@ -52,7 +52,7 @@ export default function ForecastTable({ forecast }) {
       )}
       <p className="note">
         Worst values between 07:00 and 16:00 local time. This site's limits: waves {limits.waveM} m,
-        current {limits.currentKn} kn, wind {limits.windKn} kn. Marginal means above 75% of a limit.
+        current {limits.currentKn} kn, wind {limits.windKn} kn. Easy: everything under 75% of the limits. Moderate: something at 75–100%. Challenging: over a limit. Skip: more than 30% over a limit.
         Forecast from Open-Meteo{forecast.fetchedAt ? `, updated ${new Date(forecast.fetchedAt).toLocaleString()}` : ''}.
         {forecast.stale && ' Could not refresh just now, showing the last saved forecast.'} Ocean
         current comes from a coarse global model, so treat it as a rough guide. Water temperature is at the surface and can be cooler at depth. Air temperature is the range over the same hours. Underwater visibility is not forecast.
