@@ -38,6 +38,11 @@ function maxOf(hours, key) {
   return values.length ? Math.max(...values) : null;
 }
 
+function minOf(hours, key) {
+  const values = hours.map((h) => h[key]).filter((v) => v != null);
+  return values.length ? Math.min(...values) : null;
+}
+
 function avgOf(hours, key) {
   const values = hours.map((h) => h[key]).filter((v) => v != null);
   return values.length ? values.reduce((a, b) => a + b, 0) / values.length : null;
@@ -86,6 +91,8 @@ export function rateDay(site, date, hours) {
     windKn: round(worst.windKn),
     gustKn: round(worst.gustKn),
     waterTempC: round(avgOf(window, 'waterTempC')),
+    airTempMinC: round(minOf(window, 'airTempC')),
+    airTempMaxC: round(maxOf(window, 'airTempC')),
   };
 }
 

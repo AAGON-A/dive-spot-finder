@@ -24,6 +24,7 @@ export default function ForecastTable({ forecast }) {
               <th>Current</th>
               <th>Wind (gust)</th>
               <th>Water</th>
+              <th>Air</th>
             </tr>
           </thead>
           <tbody>
@@ -36,6 +37,7 @@ export default function ForecastTable({ forecast }) {
                 <td>{fmt(d.currentKn, 'kn')}</td>
                 <td>{d.windKn == null ? '—' : `${d.windKn} (${d.gustKn ?? '?'}) kn`}</td>
                 <td>{fmt(d.waterTempC, '°C')}</td>
+                <td>{d.airTempMaxC == null ? '—' : `${d.airTempMinC}–${d.airTempMaxC} °C`}</td>
               </tr>
             ))}
           </tbody>
@@ -53,7 +55,7 @@ export default function ForecastTable({ forecast }) {
         current {limits.currentKn} kn, wind {limits.windKn} kn. Marginal means above 75% of a limit.
         Forecast from Open-Meteo{forecast.fetchedAt ? `, updated ${new Date(forecast.fetchedAt).toLocaleString()}` : ''}.
         {forecast.stale && ' Could not refresh just now, showing the last saved forecast.'} Ocean
-        current comes from a coarse global model, so treat it as a rough guide. Underwater visibility is not forecast.
+        current comes from a coarse global model, so treat it as a rough guide. Water temperature is at the surface and can be cooler at depth. Air temperature is the range over the same hours. Underwater visibility is not forecast.
       </p>
     </>
   );

@@ -44,6 +44,7 @@ const SCHEMA = [
     water_temp_c    REAL,
     wind_kn         REAL,
     gust_kn         REAL,
+    air_temp_c      REAL,
     PRIMARY KEY (site_id, time)
   )`,
   `CREATE TABLE IF NOT EXISTS forecast_fetches (
@@ -71,8 +72,21 @@ async function init() {
   const db = await connect();
   await db.execute('PRAGMA foreign_keys = ON');
   await db.batch(SCHEMA, 'write');
+  await migrate(db);
   await seedIfEmpty(db);
   return db;
+}
+
+// Columns added after the first release; older databases get them here.
+const ADDED_COLUMNS = [['forecast_hours', 'air_temp_c', 'REAL']];
+
+async function migrate(db) {
+  for (const [table, column, type] of ADDED_COLUMNS) {
+    const { rows } = await db.execute(`PRAGMA table_info(${table})`);
+    if (!rows.some((r) => r.name === column)) {
+      await db.execute(`ALTER TABLE ${table} ADD COLUMN ${column} ${type}`);
+    }
+  }
 }
 
 /** The database client, created (and seeded on first run) once per process. */

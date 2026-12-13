@@ -5,7 +5,7 @@ import { rateDays, limitsFor } from './rating.js';
 
 // Open-Meteo: free, no API key for non-commercial use.
 // Marine API: waves, swell, ocean current, sea surface temperature.
-// Forecast API: wind at 10 m (matters for the boat ride and surface conditions).
+// Forecast API: wind at 10 m (boat ride and surface conditions) and air temperature at 2 m.
 // Docs: https://open-meteo.com/en/docs/marine-weather-api
 const MARINE_URL = 'https://marine-api.open-meteo.com/v1/marine';
 const WEATHER_URL = 'https://api.open-meteo.com/v1/forecast';
@@ -19,7 +19,7 @@ const MARINE_VARS = [
   'ocean_current_direction',
   'sea_surface_temperature',
 ];
-const WEATHER_VARS = ['wind_speed_10m', 'wind_gusts_10m'];
+const WEATHER_VARS = ['wind_speed_10m', 'wind_gusts_10m', 'temperature_2m'];
 
 async function getJson(url) {
   const res = await fetch(url);
@@ -40,7 +40,11 @@ export async function fetchOpenMeteo(lat, lng) {
 
   const wind = new Map();
   (weather.hourly?.time || []).forEach((t, i) => {
-    wind.set(t, { windKn: weather.hourly.wind_speed_10m?.[i], gustKn: weather.hourly.wind_gusts_10m?.[i] });
+    wind.set(t, {
+      windKn: weather.hourly.wind_speed_10m?.[i],
+      gustKn: weather.hourly.wind_gusts_10m?.[i],
+      airTempC: weather.hourly.temperature_2m?.[i],
+    });
   });
 
   const m = marine.hourly || {};
@@ -54,6 +58,7 @@ export async function fetchOpenMeteo(lat, lng) {
     waterTempC: m.sea_surface_temperature?.[i] ?? null,
     windKn: wind.get(time)?.windKn ?? null,
     gustKn: wind.get(time)?.gustKn ?? null,
+    airTempC: wind.get(time)?.airTempC ?? null,
   }));
 
   return { hours, timezone: marine.timezone || weather.timezone || null };
@@ -66,10 +71,10 @@ async function saveForecast(siteId, { hours, timezone }) {
       { sql: 'DELETE FROM forecast_hours WHERE site_id = ?', args: [siteId] },
       ...hours.map((h) => ({
         sql: `INSERT INTO forecast_hours (site_id, time, wave_m, swell_m, swell_period_s, current_kn,
-                current_dir, water_temp_c, wind_kn, gust_kn)
-              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+                current_dir, water_temp_c, wind_kn, gust_kn, air_temp_c)
+              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         args: [siteId, h.time, h.waveM, h.swellM, h.swellPeriodS, h.currentKn,
-          h.currentDir, h.waterTempC, h.windKn, h.gustKn],
+          h.currentDir, h.waterTempC, h.windKn, h.gustKn, h.airTempC],
       })),
       {
         sql: `INSERT INTO forecast_fetches (site_id, fetched_at, timezone) VALUES (?, ?, ?)
@@ -101,6 +106,7 @@ async function loadForecast(siteId) {
     waterTempC: r.water_temp_c,
     windKn: r.wind_kn,
     gustKn: r.gust_kn,
+    airTempC: r.air_temp_c,
   }));
   return { fetchedAt: fetchRow?.fetched_at ?? null, timezone: fetchRow?.timezone ?? null, hours };
 }
@@ -127,7 +133,9 @@ export async function getSiteForecast(site, { refresh = false } = {}) {
   let saved = await loadForecast(site.id);
   let error = null;
 
-  if (refresh || !isFresh(saved.fetchedAt)) {
+  // Forecasts saved before air temperature was added are refetched once.
+  const missingAirTemp = saved.hours.length > 0 && saved.hours.every((h) => h.airTempC == null);
+  if (refresh || missingAirTemp || !isFresh(saved.fetchedAt)) {
     try {
       await saveForecast(site.id, await fetchOpenMeteo(site.lat, site.lng));
       saved = await loadForecast(site.id);
