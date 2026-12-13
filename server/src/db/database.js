@@ -45,7 +45,20 @@ const SCHEMA = [
     wind_kn         REAL,
     gust_kn         REAL,
     air_temp_c      REAL,
+    sea_level_m     REAL,
+    precip_mm       REAL,
+    precip_prob_pct REAL,
+    cloud_pct       REAL,
+    weather_code    INTEGER,
     PRIMARY KEY (site_id, time)
+  )`,
+  `CREATE TABLE IF NOT EXISTS forecast_days (
+    site_id         TEXT NOT NULL REFERENCES sites(id) ON DELETE CASCADE,
+    date            TEXT NOT NULL,           -- local date at the site, includes a few past days
+    sunrise         TEXT,                    -- local HH:MM
+    sunset          TEXT,
+    precip_mm       REAL,
+    PRIMARY KEY (site_id, date)
   )`,
   `CREATE TABLE IF NOT EXISTS forecast_fetches (
     site_id         TEXT PRIMARY KEY REFERENCES sites(id) ON DELETE CASCADE,
@@ -78,7 +91,14 @@ async function init() {
 }
 
 // Columns added after the first release; older databases get them here.
-const ADDED_COLUMNS = [['forecast_hours', 'air_temp_c', 'REAL']];
+const ADDED_COLUMNS = [
+  ['forecast_hours', 'air_temp_c', 'REAL'],
+  ['forecast_hours', 'sea_level_m', 'REAL'],
+  ['forecast_hours', 'precip_mm', 'REAL'],
+  ['forecast_hours', 'precip_prob_pct', 'REAL'],
+  ['forecast_hours', 'cloud_pct', 'REAL'],
+  ['forecast_hours', 'weather_code', 'INTEGER'],
+];
 
 async function migrate(db) {
   for (const [table, column, type] of ADDED_COLUMNS) {
