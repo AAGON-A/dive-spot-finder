@@ -415,6 +415,35 @@ body {
 .leaflet-tooltip { font-family: var(--font-body); }
 .leaflet-interactive:focus { outline: none; }
 .layout > * { min-width: 0; }
+
+/* ---- Offline / installable app ---- */
+.app__header-actions {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.offline-banner {
+  margin: -1rem 0 1.5rem;
+  padding: 0.75rem 1rem;
+  border-radius: 10px;
+  border: 1px solid rgba(242, 193, 78, 0.45);
+  background: rgba(242, 193, 78, 0.12);
+  color: var(--color-foam);
+  font-size: 0.9rem;
+}
+
+.offline-banner strong {
+  color: var(--color-amber);
+}
+
+.offline-note {
+  margin: 0 0 0.75rem;
+  color: var(--color-amber);
+  font-size: 0.85rem;
+}
+
 .subhead {
   margin: 1.25rem 0 0.5rem;
   font-size: 0.72rem;
