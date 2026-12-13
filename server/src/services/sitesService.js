@@ -136,6 +136,7 @@ async function clearForecast(id) {
     [
       { sql: 'DELETE FROM forecast_hours WHERE site_id = ?', args: [id] },
       { sql: 'DELETE FROM forecast_fetches WHERE site_id = ?', args: [id] },
+      { sql: 'DELETE FROM forecast_days WHERE site_id = ?', args: [id] },
     ],
     'write'
   );
