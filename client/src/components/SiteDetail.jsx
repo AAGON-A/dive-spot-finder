@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { getForecast, getSpecies } from '../api';
 import ForecastTable from './ForecastTable';
 import RatingBadge from './RatingBadge';
+import { formatSavedAt } from '../offline';
 
 function Info({ label, value }) {
   if (!value) return null;
@@ -15,6 +16,8 @@ function Info({ label, value }) {
 
 export default function SiteDetail({ site, onEdit }) {
   const [forecast, setForecast] = useState(null);
+  // Set when the forecast is a saved copy: { at, earlierDay }.
+  const [forecastSaved, setForecastSaved] = useState(null);
   const [forecastError, setForecastError] = useState(null);
   const [species, setSpecies] = useState(null);
 
@@ -23,11 +26,18 @@ export default function SiteDetail({ site, onEdit }) {
     setForecast(null);
     setForecastError(null);
     setSpecies(null);
+    setForecastSaved(null);
     getForecast(site.id)
-      .then((f) => !cancelled && setForecast(f))
+      .then(({ data, savedAt }) => {
+        if (cancelled) return;
+        setForecast(data);
+        setForecastSaved(
+          savedAt && { at: savedAt, earlierDay: new Date(savedAt).toDateString() !== new Date().toDateString() },
+        );
+      })
       .catch((err) => !cancelled && setForecastError(err.message));
     getSpecies(site.id)
-      .then((s) => !cancelled && setSpecies(s))
+      .then(({ data }) => !cancelled && setSpecies(data))
       .catch(() => !cancelled && setSpecies([]));
     return () => {
       cancelled = true;
@@ -67,6 +77,12 @@ export default function SiteDetail({ site, onEdit }) {
       </div>
 
       <p className="section-label">7-day outlook</p>
+      {forecastSaved && (
+        <p className="offline-note">
+          Offline: showing the forecast saved on {formatSavedAt(forecastSaved.at)}.
+          {forecastSaved.earlierDay && ' Days before today are already past.'}
+        </p>
+      )}
       {forecastError && <p className="error-text">Forecast unavailable: {forecastError}</p>}
       {!forecast && !forecastError && <p className="status-text">Loading forecast…</p>}
       {forecast && <ForecastTable forecast={forecast} />}

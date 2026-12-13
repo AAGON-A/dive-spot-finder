@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <radialGradient id="bg" cx="30%" cy="10%" r="100%">
+      <stop offset="0" stop-color="#0d3550"/>
+      <stop offset="0.6" stop-color="#061620"/>
+    </radialGradient>
+    <clipPath id="flag"><rect x="136" y="136" width="240" height="180" rx="18"/></clipPath>
+  </defs>
+  <rect width="512" height="512" fill="url(#bg)"/>
+  <!-- Diver-down flag -->
+  <g clip-path="url(#flag)">
+    <rect x="136" y="136" width="240" height="180" fill="#ff5a3c"/>
+    <path d="M136 136 L176 136 L376 316 L336 316 Z" fill="#ffffff" transform="translate(0,0)"/>
+  </g>
+  <!-- Waves -->
+  <path d="M120 356 q34 -26 68 0 t68 0 t68 0 t68 0" fill="none" stroke="#2dd4c8" stroke-width="18" stroke-linecap="round"/>
+  <path d="M152 396 q26 -20 52 0 t52 0 t52 0 t52 0" fill="none" stroke="#2dd4c8" stroke-opacity="0.55" stroke-width="14" stroke-linecap="round"/>
+</svg>

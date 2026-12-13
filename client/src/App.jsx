@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { listSites, createSite, updateSite, deleteSite, ensureAdmin } from './api';
+import { listSites, createSite, updateSite, deleteSite, ensureAdmin, saveAllForOffline } from './api';
+import { formatSavedAt, useInstallPrompt, useOnline } from './offline';
 import SiteList from './components/SiteList';
 import SiteDetail from './components/SiteDetail';
 import SiteForm from './components/SiteForm';
@@ -10,6 +11,10 @@ export default function App() {
   const [sites, setSites] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  // When the list shown is a saved copy (no signal), the time it was saved.
+  const [savedAt, setSavedAt] = useState(null);
+  const online = useOnline();
+  const install = useInstallPrompt();
   const [selectedId, setSelectedId] = useState(null);
   // 'view' | 'edit' | 'new'
   const [mode, setMode] = useState('view');
@@ -17,17 +22,22 @@ export default function App() {
   const reload = useCallback(() => {
     setLoading(true);
     return listSites(query)
-      .then((data) => {
+      .then(({ data, savedAt: saved }) => {
         setSites(data);
+        setSavedAt(saved);
         setError(null);
+        if (!saved && !query) saveAllForOffline(data);
       })
       .catch((err) => setError(err.message))
       .finally(() => setLoading(false));
   }, [query]);
 
+  // Reload when the list changes and when the signal comes back.
   useEffect(() => {
     reload();
-  }, [reload]);
+    // `online` is listed so a fresh list loads as soon as signal returns.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [reload, online]);
 
   const selected = sites.find((s) => s.id === selectedId) || null;
 
@@ -84,8 +94,20 @@ export default function App() {
           </h1>
           <p className="app__tagline">Dive sites, conditions and how tough each day's dive will be.</p>
         </div>
-        <button className="btn btn--primary" onClick={() => startEditing('new')}>+ Add site</button>
+        <div className="app__header-actions">
+          {install && <button className="btn" onClick={install}>Install app</button>}
+          <button className="btn btn--primary" onClick={() => startEditing('new')}>+ Add site</button>
+        </div>
       </header>
+
+      {(!online || savedAt) && (
+        <div className="offline-banner" role="status">
+          <strong>No signal.</strong>{' '}
+          {savedAt
+            ? `Showing what was saved on this phone on ${formatSavedAt(savedAt)}. Conditions may have changed since.`
+            : 'Showing what was saved on this phone. Conditions may have changed since.'}
+        </div>
+      )}
 
       <SiteMap
         sites={sites}
